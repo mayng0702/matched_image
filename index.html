@@ -1,0 +1,754 @@
+```html
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>A-Z 幼兒字母影子配對遊戲</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入圓潤童趣字體 Fredoka & Noto Sans TC -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Noto+Sans+TC:wght@700;900&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
+        }
+        body {
+            font-family: 'Fredoka', 'Noto Sans TC', sans-serif;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            background: linear-gradient(180deg, #38bdf8 0%, #bae6fd 52%, #86efac 52%, #4ade80 85%, #f59e0b 85%, #d97706 100%);
+        }
+
+        /* 森林遠山與白雲裝飾 */
+        .cloud {
+            background: #ffffff;
+            border-radius: 999px;
+            position: absolute;
+            box-shadow: 0 8px 0 rgba(255,255,255,0.4);
+            animation: floatCloud 25s linear infinite;
+        }
+        .cloud::before, .cloud::after {
+            content: '';
+            position: absolute;
+            background: #ffffff;
+            border-radius: 50%;
+        }
+        .cloud::before { width: 55%; height: 140%; top: -55%; left: 15%; }
+        .cloud::after { width: 45%; height: 110%; top: -35%; right: 15%; }
+
+        @keyframes floatCloud {
+            0% { transform: translateX(-150px); }
+            100% { transform: translateX(110vw); }
+        }
+
+        /* 木頭質感看板 */
+        .wood-sign {
+            background: linear-gradient(180deg, #fbbf24 0%, #f59e0b 50%, #d97706 100%);
+            border: 5px solid #92400e;
+            box-shadow: 0 8px 0 #78350f, inset 0 4px 0 rgba(255,255,255,0.45);
+            position: relative;
+        }
+        /* 木紋線條 */
+        .wood-grain {
+            background-image: repeating-linear-gradient(
+                0deg,
+                transparent,
+                transparent 18px,
+                rgba(146, 64, 14, 0.12) 18px,
+                rgba(146, 64, 14, 0.12) 21px
+            );
+        }
+
+        /* 紅色立體字母 */
+        .letter-3d {
+            color: #ef4444;
+            -webkit-text-stroke: 3px #991b1b;
+            text-shadow: 0 5px 0 #7f1d1d, 0 8px 12px rgba(0,0,0,0.25);
+        }
+
+        /* 影子槽位虛線框 */
+        .shadow-slot {
+            background: rgba(254, 243, 199, 0.65);
+            border: 4px dashed #ffffff;
+            box-shadow: inset 0 4px 8px rgba(146, 64, 14, 0.15);
+            transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.2s;
+        }
+        .shadow-slot.highlight {
+            transform: scale(1.06);
+            background: rgba(254, 240, 138, 0.9);
+            border-color: #ef4444;
+        }
+
+        /* 剪影濾鏡：將彩色圖案變成純棕灰色剪影 */
+        .silhouette {
+            filter: brightness(0) saturate(100%) invert(48%) sepia(15%) saturate(650%) hue-rotate(355deg) brightness(92%) contrast(88%);
+            opacity: 0.72;
+            pointer-events: none;
+        }
+
+        /* 彩色圖案貼紙白邊效果 */
+        .sticker-item {
+            filter: drop-shadow(0 0 3px #ffffff) drop-shadow(0 0 3px #ffffff) drop-shadow(0 6px 6px rgba(0,0,0,0.28));
+            cursor: grab;
+            transition: transform 0.15s ease;
+        }
+        .sticker-item:active {
+            cursor: grabbing;
+        }
+
+        /* 配對成功彈跳動畫 */
+        @keyframes popSuccess {
+            0% { transform: scale(0.6); }
+            60% { transform: scale(1.22); }
+            100% { transform: scale(1); }
+        }
+        .animate-pop {
+            animation: popSuccess 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+
+        /* 錯誤搖晃動畫 */
+        @keyframes shakeError {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px) rotate(-5deg); }
+            75% { transform: translateX(10px) rotate(5deg); }
+        }
+        .animate-shake {
+            animation: shakeError 0.35s ease-in-out;
+        }
+
+        /* 語音氣泡尾巴 */
+        .speech-bubble {
+            position: relative;
+            background: #ffffff;
+            border: 4px solid #3b82f6;
+            box-shadow: 0 6px 0 rgba(59, 130, 246, 0.25);
+        }
+        .speech-bubble::after {
+            content: '';
+            position: absolute;
+            bottom: -14px;
+            left: 24px;
+            border-width: 14px 12px 0 0;
+            border-style: solid;
+            border-color: #3b82f6 transparent transparent transparent;
+        }
+    </style>
+</head>
+<body class="w-screen h-screen flex flex-col justify-between relative">
+
+    <!-- 背景白雲與山丘 -->
+    <div class="cloud w-28 h-10 top-6 left-10" style="animation-duration: 32s;"></div>
+    <div class="cloud w-36 h-12 top-14 left-1/2" style="animation-duration: 42s; animation-delay: -10s;"></div>
+    <div class="absolute bottom-[14%] inset-x-0 h-28 bg-emerald-500 rounded-t-[100%] scale-x-125 pointer-events-none opacity-80"></div>
+    <div class="absolute bottom-[12%] -left-10 w-2/3 h-24 bg-green-500 rounded-t-[100%] pointer-events-none"></div>
+    <div class="absolute bottom-[12%] -right-10 w-2/3 h-24 bg-green-600 rounded-t-[100%] pointer-events-none"></div>
+
+    <!-- 頂部控制列與木頭字母看板 -->
+    <header class="relative z-20 w-full max-w-6xl mx-auto px-3 sm:px-6 pt-3 sm:pt-4 flex items-center justify-between">
+        <!-- 左上角藍色返回 / 選字按鈕 -->
+        <div class="flex items-center gap-2 sm:gap-3">
+            <button onclick="openLetterMenu()" title="選擇字母 A-Z" class="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-blue-500 hover:bg-blue-400 active:scale-90 border-4 border-white shadow-lg flex items-center justify-center text-white transition">
+                <svg class="w-7 h-7 sm:w-8 sm:h-8" fill="none" stroke="currentColor" stroke-width="3.5" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+                </svg>
+            </button>
+
+            <!-- 進度顯示膠囊 -->
+            <button onclick="openLetterMenu()" class="bg-white/90 hover:bg-white border-3 border-amber-500 px-3.5 py-1.5 rounded-full shadow-md flex items-center gap-1.5 text-amber-900 font-extrabold text-sm sm:text-base transition">
+                <span>⭐</span>
+                <span id="progress-badge">1 / 26</span>
+                <span class="text-xs bg-amber-200 px-2 py-0.5 rounded-full ml-1">A-Z</span>
+            </button>
+        </div>
+
+        <!-- 中央木頭字母看板 (附帶綠葉裝飾) -->
+        <div class="relative flex items-center justify-center">
+            <!-- 左側綠葉 -->
+            <svg class="w-10 h-14 sm:w-14 sm:h-20 -mr-3 z-0 text-green-600 drop-shadow" viewBox="0 0 60 80" fill="currentColor">
+                <path d="M55 20 C25 5, 5 20, 15 35 C25 45, 45 35, 55 20 Z" fill="#16a34a"/>
+                <path d="M50 40 C15 35, 0 55, 18 65 C32 72, 48 55, 50 40 Z" fill="#22c55e"/>
+                <path d="M55 58 C30 62, 20 78, 38 78 C50 78, 55 68, 55 58 Z" fill="#15803d"/>
+            </svg>
+
+            <button onclick="speakCurrentLetter()" class="wood-sign wood-grain z-10 px-8 sm:px-14 py-1.5 sm:py-2.5 rounded-3xl flex items-center justify-center active:scale-95 transition cursor-pointer">
+                <span id="display-letter" class="letter-3d text-5xl sm:text-7xl font-black tracking-wide leading-none">
+                    Ee
+                </span>
+            </button>
+
+            <!-- 右側綠葉 -->
+            <svg class="w-10 h-14 sm:w-14 sm:h-20 -ml-3 z-0 text-green-600 drop-shadow scale-x-[-1]" viewBox="0 0 60 80" fill="currentColor">
+                <path d="M55 20 C25 5, 5 20, 15 35 C25 45, 45 35, 55 20 Z" fill="#16a34a"/>
+                <path d="M50 40 C15 35, 0 55, 18 65 C32 72, 48 55, 50 40 Z" fill="#22c55e"/>
+                <path d="M55 58 C30 62, 20 78, 38 78 C50 78, 55 68, 55 58 Z" fill="#15803d"/>
+            </svg>
+        </div>
+
+        <!-- 右上角語音重播喇叭氣泡 -->
+        <button onclick="speakCurrentLetter()" class="speech-bubble rounded-full px-4 sm:px-6 py-2 sm:py-3 flex items-center gap-2 hover:scale-105 active:scale-95 transition">
+            <svg class="w-7 h-7 sm:w-9 sm:h-9 text-blue-500" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M13.5 4.06c0-1.336-1.616-2.005-2.56-1.06l-4.5 4.5H4.508c-1.141 0-2.318.664-2.66 1.905A9.76 9.76 0 001.5 12c0 .898.121 1.768.35 2.595.341 1.24 1.518 1.905 2.659 1.905h1.93l4.5 4.5c.945.945 2.561.276 2.561-1.06V4.06zM18.584 5.106a.75.75 0 011.06 0c3.808 3.807 3.808 9.98 0 13.788a.75.75 0 11-1.06-1.06 8.25 8.25 0 000-11.668.75.75 0 010-1.06z" />
+                <path d="M15.932 7.757a.75.75 0 011.061 0 6 6 0 010 8.486.75.75 0 01-1.06-1.061 4.5 4.5 0 000-6.364.75.75 0 010-1.06z" />
+            </svg>
+            <span id="word-hint-text" class="hidden sm:inline text-blue-700 font-extrabold text-sm">聽發音</span>
+        </button>
+    </header>
+
+    <!-- 遊戲主舞台：左側 3 個影子配對木板 + 右側 3 個可拖曳圖案木盒 -->
+    <main class="relative z-10 flex-1 w-full max-w-6xl mx-auto px-3 sm:px-6 pb-4 sm:pb-6 flex flex-col md:flex-row items-center justify-center gap-4 sm:gap-8">
+
+        <!-- 目標影子配對木板 (3 個位置) -->
+        <div class="wood-sign wood-grain w-full md:flex-1 max-w-3xl rounded-[2rem] p-3.5 sm:p-6">
+            <div id="shadow-board" class="grid grid-cols-3 gap-3 sm:gap-5">
+                <!-- 由 JS 動態生成 3 個影子槽位 -->
+            </div>
+        </div>
+
+        <!-- 右側可拖曳貼紙木框 (3 個圖案) -->
+        <div class="bg-[#a16237] wood-grain border-4 border-[#fef08a] outline outline-4 outline-[#92400e] shadow-xl rounded-[2rem] p-3 sm:p-4 w-full md:w-36 lg:w-44 flex md:flex-col items-center justify-around gap-2 sm:gap-4">
+            <div id="draggable-tray" class="w-full flex md:flex-col items-center justify-around gap-2 sm:gap-4">
+                <!-- 由 JS 動態生成 3 個可拖曳彩色圖案 -->
+            </div>
+        </div>
+
+    </main>
+
+    <!-- 過關慶祝與下一關彈窗 -->
+    <div id="win-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white border-8 border-amber-400 rounded-[2.5rem] p-6 sm:p-8 max-w-md w-full text-center shadow-2xl animate-pop space-y-5">
+            <div class="text-6xl sm:text-7xl">🎉🌟🎉</div>
+            <div>
+                <h2 class="text-3xl sm:text-4xl font-black text-amber-600">好棒呀！太厲害了！</h2>
+                <p id="win-subtitle" class="text-slate-600 font-bold text-lg mt-2">你學會了字母 Ee！</p>
+            </div>
+            <div id="win-words-summary" class="grid grid-cols-3 gap-2 bg-amber-50 p-3 rounded-2xl border-2 border-amber-200">
+                <!-- 顯示該字母的 3 個單字 -->
+            </div>
+            <div class="flex gap-3 pt-2">
+                <button onclick="replayCurrentLevel()" class="flex-1 bg-slate-200 hover:bg-slate-300 text-slate-800 font-extrabold py-4 rounded-2xl text-lg transition">
+                    再玩一次
+                </button>
+                <button onclick="nextLevel()" class="flex-2 bg-green-500 hover:bg-green-400 text-white font-black py-4 px-6 rounded-2xl text-xl shadow-lg shadow-green-500/30 transition flex items-center justify-center gap-2">
+                    <span>下一個字母</span>
+                    <span>➡️</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- A-Z 26 個字母快速選擇選單 -->
+    <div id="letter-menu-modal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-amber-50 border-8 border-amber-500 rounded-[2rem] p-5 sm:p-7 max-w-2xl w-full max-h-[85vh] flex flex-col shadow-2xl">
+            <div class="flex items-center justify-between pb-3 border-b-2 border-amber-200">
+                <h2 class="text-2xl font-black text-amber-900">選擇要學習的英文字母 (A - Z)</h2>
+                <button onclick="closeLetterMenu()" class="w-10 h-10 rounded-full bg-red-500 text-white font-black text-xl flex items-center justify-center shadow">
+                    ✕
+                </button>
+            </div>
+            <div id="letter-grid" class="grid grid-cols-4 sm:grid-cols-6 gap-2.5 overflow-y-auto py-4 pr-1">
+                <!-- 由 JS 動態生成 A-Z 按鈕 -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- 完整 A-Z 26 個字母資料庫 (每個字母均包含 3 個幼兒常見單字與高辨識度繪圖) ---
+        const ALPHABET_DATA = [
+            { letter: 'Aa', upper: 'A', items: [
+                { word: 'Apple', zh: '蘋果', emoji: '🍎' },
+                { word: 'Ant', zh: '螞蟻', emoji: '🐜' },
+                { word: 'Airplane', zh: '飛機', emoji: '✈️' }
+            ]},
+            { letter: 'Bb', upper: 'B', items: [
+                { word: 'Bear', zh: '小熊', emoji: '🐻' },
+                { word: 'Banana', zh: '香蕉', emoji: '🍌' },
+                { word: 'Bus', zh: '巴士', emoji: '🚌' }
+            ]},
+            { letter: 'Cc', upper: 'C', items: [
+                { word: 'Cat', zh: '小貓', emoji: '🐱' },
+                { word: 'Car', zh: '汽車', emoji: '🚗' },
+                { word: 'Cake', zh: '蛋糕', emoji: '🎂' }
+            ]},
+            { letter: 'Dd', upper: 'D', items: [
+                { word: 'Dog', zh: '小狗', emoji: '🐶' },
+                { word: 'Duck', zh: '鴨子', emoji: '🦆' },
+                { word: 'Dinosaur', zh: '恐龍', emoji: '🦕' }
+            ]},
+            { letter: 'Ee', upper: 'E', items: [
+                { word: 'Egg', zh: '彩蛋', customSvg: 'egg' },
+                { word: 'Elephant', zh: '大象', customSvg: 'elephant' },
+                { word: 'Excavator', zh: '挖土機', customSvg: 'excavator' }
+            ]},
+            { letter: 'Ff', upper: 'F', items: [
+                { word: 'Fish', zh: '小魚', emoji: '🐠' },
+                { word: 'Frog', zh: '青蛙', emoji: '🐸' },
+                { word: 'Flower', zh: '花朵', emoji: '🌻' }
+            ]},
+            { letter: 'Gg', upper: 'G', items: [
+                { word: 'Giraffe', zh: '長頸鹿', emoji: '🦒' },
+                { word: 'Grapes', zh: '葡萄', emoji: '🍇' },
+                { word: 'Guitar', zh: '結他', emoji: '🎸' }
+            ]},
+            { letter: 'Hh', upper: 'H', items: [
+                { word: 'Horse', zh: '小馬', emoji: '🐴' },
+                { word: 'House', zh: '房子', emoji: '🏠' },
+                { word: 'Helicopter', zh: '直升機', emoji: '🚁' }
+            ]},
+            { letter: 'Ii', upper: 'I', items: [
+                { word: 'Ice Cream', zh: '雪糕', emoji: '🍦' },
+                { word: 'Igloo', zh: '冰屋', emoji: '🧊' },
+                { word: 'Insect', zh: '瓢蟲', emoji: '🐞' }
+            ]},
+            { letter: 'Jj', upper: 'J', items: [
+                { word: 'Jellyfish', zh: '水母', emoji: '🪼' },
+                { word: 'Juice', zh: '果汁', emoji: '🧃' },
+                { word: 'Jet', zh: '噴射機', emoji: '🛩️' }
+            ]},
+            { letter: 'Kk', upper: 'K', items: [
+                { word: 'Kangaroo', zh: '袋鼠', emoji: '🦘' },
+                { word: 'Key', zh: '鑰匙', emoji: '🔑' },
+                { word: 'Kite', zh: '風箏', emoji: '🪁' }
+            ]},
+            { letter: 'Ll', upper: 'L', items: [
+                { word: 'Lion', zh: '獅子', emoji: '🦁' },
+                { word: 'Lemon', zh: '檸檬', emoji: '🍋' },
+                { word: 'Leaf', zh: '樹葉', emoji: '🍁' }
+            ]},
+            { letter: 'Mm', upper: 'M', items: [
+                { word: 'Monkey', zh: '猴子', emoji: '🐵' },
+                { word: 'Moon', zh: '月亮', emoji: '🌙' },
+                { word: 'Mushroom', zh: '蘑菇', emoji: '🍄' }
+            ]},
+            { letter: 'Nn', upper: 'N', items: [
+                { word: 'Nest', zh: '鳥巢', emoji: '🪺' },
+                { word: 'Noodles', zh: '麵條', emoji: '🍜' },
+                { word: 'Nut', zh: '花生', emoji: '🥜' }
+            ]},
+            { letter: 'Oo', upper: 'O', items: [
+                { word: 'Owl', zh: '貓頭鷹', emoji: '🦉' },
+                { word: 'Octopus', zh: '八爪魚', emoji: '🐙' },
+                { word: 'Orange', zh: '橙子', emoji: '🍊' }
+            ]},
+            { letter: 'Pp', upper: 'P', items: [
+                { word: 'Panda', zh: '熊貓', emoji: '🐼' },
+                { word: 'Pig', zh: '小豬', emoji: '🐷' },
+                { word: 'Pineapple', zh: '菠蘿', emoji: '🍍' }
+            ]},
+            { letter: 'Qq', upper: 'Q', items: [
+                { word: 'Queen', zh: '皇冠', emoji: '👑' },
+                { word: 'Quail', zh: '小鳥', emoji: '🐦' },
+                { word: 'Question', zh: '問號', emoji: '❓' }
+            ]},
+            { letter: 'Rr', upper: 'R', items: [
+                { word: 'Rabbit', zh: '兔子', emoji: '🐰' },
+                { word: 'Rocket', zh: '火箭', emoji: '🚀' },
+                { word: 'Rainbow', zh: '彩虹', emoji: '🌈' }
+            ]},
+            { letter: 'Ss', upper: 'S', items: [
+                { word: 'Sun', zh: '太陽', emoji: '☀️' },
+                { word: 'Star', zh: '星星', emoji: '⭐' },
+                { word: 'Strawberry', zh: '士多啤梨', emoji: '🍓' }
+            ]},
+            { letter: 'Tt', upper: 'T', items: [
+                { word: 'Tiger', zh: '老虎', emoji: '🐯' },
+                { word: 'Train', zh: '火車', emoji: '🚂' },
+                { word: 'Turtle', zh: '烏龜', emoji: '🐢' }
+            ]},
+            { letter: 'Uu', upper: 'U', items: [
+                { word: 'Umbrella', zh: '雨傘', emoji: '☂️' },
+                { word: 'Unicorn', zh: '獨角獸', emoji: '🦄' },
+                { word: 'UFO', zh: '飛碟', emoji: '🛸' }
+            ]},
+            { letter: 'Vv', upper: 'V', items: [
+                { word: 'Violin', zh: '小提琴', emoji: '🎻' },
+                { word: 'Van', zh: '客貨車', emoji: '🚐' },
+                { word: 'Volcano', zh: '火山', emoji: '🌋' }
+            ]},
+            { letter: 'Ww', upper: 'W', items: [
+                { word: 'Whale', zh: '鯨魚', emoji: '🐳' },
+                { word: 'Watermelon', zh: '西瓜', emoji: '🍉' },
+                { word: 'Watch', zh: '手錶', emoji: '⌚' }
+            ]},
+            { letter: 'Xx', upper: 'X', items: [
+                { word: 'Xylophone', zh: '木琴', emoji: '🎹' },
+                { word: 'X-mas Tree', zh: '聖誕樹', emoji: '🎄' },
+                { word: 'X-ray Fish', zh: '骨骼魚', emoji: '🐟' }
+            ]},
+            { letter: 'Yy', upper: 'Y', items: [
+                { word: 'Yacht', zh: '遊艇', emoji: '⛵' },
+                { word: 'Yarn', zh: '毛線球', emoji: '🧶' },
+                { word: 'Yo-yo', zh: '搖搖', emoji: '🪀' }
+            ]},
+            { letter: 'Zz', upper: 'Z', items: [
+                { word: 'Zebra', zh: '斑馬', emoji: '🦓' },
+                { word: 'Zipper', zh: '拉鏈', emoji: '🤐' },
+                { word: 'Zoo', zh: '動物園', emoji: '🦒' }
+            ]}
+        ];
+
+        // 預設從 'Ee' 開始 (索引 4)，與參考圖片完全一致，亦可切換 A-Z 任意字母
+        let currentIndex = 4;
+        let matchedCount = 0;
+        let completedLetters = new Set();
+        let activeDragEl = null;
+        let dragOffsetX = 0;
+        let dragOffsetY = 0;
+
+        // Web Audio API 音效合成器 (無需外部音檔)
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        function playTone(freq, type = 'sine', duration = 0.2, delay = 0) {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
+            gain.gain.setValueAtTime(0.2, audioCtx.currentTime + delay);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + duration);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(audioCtx.currentTime + delay);
+            osc.stop(audioCtx.currentTime + delay + duration);
+        }
+
+        function playSuccessSound() {
+            playTone(523.25, 'triangle', 0.18, 0);     // C5
+            playTone(659.25, 'triangle', 0.18, 0.1);   // E5
+            playTone(783.99, 'triangle', 0.3, 0.2);    // G5
+        }
+
+        function playErrorSound() {
+            playTone(220, 'sawtooth', 0.18, 0);
+            playTone(180, 'sawtooth', 0.22, 0.12);
+        }
+
+        function playFanfare() {
+            playTone(523.25, 'triangle', 0.15, 0);
+            playTone(659.25, 'triangle', 0.15, 0.12);
+            playTone(783.99, 'triangle', 0.15, 0.24);
+            playTone(1046.5, 'triangle', 0.45, 0.36);
+        }
+
+        // 英語語音朗讀 (Web Speech API)
+        function speakText(text) {
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+                const utter = new SpeechSynthesisUtterance(text);
+                utter.lang = 'en-US';
+                utter.rate = 0.85; // 適合幼兒的清晰慢速
+                utter.pitch = 1.15;
+                window.speechSynthesis.speak(utter);
+            }
+        }
+
+        function speakCurrentLetter() {
+            const current = ALPHABET_DATA[currentIndex];
+            const words = current.items.map(i => i.word).join(', ');
+            speakText(`${current.upper}. ${words}`);
+        }
+
+        // 生成精緻可愛 SVG 或超大 Emoji 圖示 (特別針對 Ee 繪製與圖片同款的彩蛋、小象、挖土機)
+        function renderGraphicHTML(item, isSilhouette = false) {
+            const silClass = isSilhouette ? 'silhouette' : '';
+            if (item.customSvg === 'egg') {
+                return `
+                <svg viewBox="0 0 120 140" class="w-24 h-28 sm:w-32 sm:h-36 md:w-36 md:h-40 ${silClass}">
+                    <path d="M60 10 C32 10, 16 55, 16 88 C16 116, 36 132, 60 132 C84 132, 104 116, 104 88 C104 55, 88 10, 60 10 Z" fill="#fef3c7" stroke="#d97706" stroke-width="4"/>
+                    <circle cx="60" cy="36" r="9" fill="#facc15"/>
+                    <circle cx="40" cy="68" r="10" fill="#f43f5e"/>
+                    <circle cx="80" cy="65" r="9" fill="#38bdf8"/>
+                    <circle cx="46" cy="104" r="9" fill="#a855f7"/>
+                    <circle cx="76" cy="100" r="11" fill="#0ea5e9"/>
+                </svg>`;
+            }
+            if (item.customSvg === 'elephant') {
+                return `
+                <svg viewBox="0 0 140 140" class="w-24 h-28 sm:w-32 sm:h-36 md:w-36 md:h-40 ${silClass}">
+                    <!-- 左耳與右耳 -->
+                    <ellipse cx="32" cy="56" rx="22" ry="26" fill="#94a3b8" stroke="#334155" stroke-width="3.5"/>
+                    <ellipse cx="33" cy="56" rx="13" ry="17" fill="#f472b6"/>
+                    <ellipse cx="108" cy="56" rx="22" ry="26" fill="#94a3b8" stroke="#334155" stroke-width="3.5"/>
+                    <ellipse cx="107" cy="56" rx="13" ry="17" fill="#f472b6"/>
+                    <!-- 身體 -->
+                    <rect x="44" y="75" width="52" height="46" rx="22" fill="#94a3b8" stroke="#334155" stroke-width="3.5"/>
+                    <!-- 腳掌 -->
+                    <ellipse cx="52" cy="118" rx="12" ry="9" fill="#cbd5e1" stroke="#334155" stroke-width="3"/>
+                    <ellipse cx="88" cy="118" rx="12" ry="9" fill="#cbd5e1" stroke="#334155" stroke-width="3"/>
+                    <!-- 頭部 -->
+                    <circle cx="70" cy="54" r="30" fill="#94a3b8" stroke="#334155" stroke-width="3.5"/>
+                    <!-- 眼睛 -->
+                    <circle cx="58" cy="48" r="4.5" fill="#1e293b"/>
+                    <circle cx="59.5" cy="46.5" r="1.5" fill="#ffffff"/>
+                    <circle cx="82" cy="48" r="4.5" fill="#1e293b"/>
+                    <circle cx="83.5" cy="46.5" r="1.5" fill="#ffffff"/>
+                    <!-- 象鼻 -->
+                    <path d="M64 56 Q48 70 36 62 Q30 58 34 52 Q40 48 46 54 Q52 58 60 50" fill="#94a3b8" stroke="#334155" stroke-width="3.5" stroke-linecap="round"/>
+                </svg>`;
+            }
+            if (item.customSvg === 'excavator') {
+                return `
+                <svg viewBox="0 0 140 140" class="w-24 h-28 sm:w-32 sm:h-36 md:w-36 md:h-40 ${silClass}">
+                    <!-- 機械臂 -->
+                    <path d="M85 70 L55 32 L32 68" fill="none" stroke="#f59e0b" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M85 70 L55 32 L32 68" fill="none" stroke="#92400e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+                    <!-- 挖斗 -->
+                    <path d="M36 68 L16 74 Q14 92 34 92 L42 78 Z" fill="#f59e0b" stroke="#78350f" stroke-width="3.5"/>
+                    <!-- 駕駛艙 -->
+                    <rect x="74" y="46" width="42" height="44" rx="8" fill="#fbbf24" stroke="#78350f" stroke-width="3.5"/>
+                    <rect x="82" y="53" width="24" height="20" rx="4" fill="#38bdf8" stroke="#0369a1" stroke-width="2.5"/>
+                    <!-- 履帶底盤 -->
+                    <rect x="48" y="90" width="76" height="24" rx="12" fill="#334155" stroke="#0f172a" stroke-width="3.5"/>
+                    <circle cx="62" cy="102" r="6" fill="#94a3b8"/>
+                    <circle cx="86" cy="102" r="6" fill="#94a3b8"/>
+                    <circle cx="110" cy="102" r="6" fill="#94a3b8"/>
+                </svg>`;
+            }
+            // 其他字母使用超大高清晰童趣 Emoji
+            return `<div class="text-7xl sm:text-8xl md:text-[5.5rem] leading-none flex items-center justify-center ${silClass}">${item.emoji}</div>`;
+        }
+
+        // 載入指定字母關卡
+        function loadLevel(index) {
+            currentIndex = index;
+            matchedCount = 0;
+            const data = ALPHABET_DATA[currentIndex];
+
+            // 更新頂部字母看板與進度
+            document.getElementById('display-letter').textContent = data.letter;
+            document.getElementById('progress-badge').textContent = `${currentIndex + 1} / 26`;
+
+            // 渲染左側 3 個影子配對槽位 (保持固定順序)
+            const shadowBoard = document.getElementById('shadow-board');
+            shadowBoard.innerHTML = data.items.map((item, idx) => `
+                <div data-target-idx="${idx}" class="shadow-slot aspect-square rounded-3xl flex flex-col items-center justify-center p-2 relative">
+                    <div class="slot-visual flex items-center justify-center pointer-events-none">
+                        ${renderGraphicHTML(item, true)}
+                    </div>
+                    <span class="slot-label hidden mt-1 text-xs sm:text-base font-black text-amber-950 bg-white/90 px-2.5 py-0.5 rounded-full shadow-xs">
+                        ${item.word}
+                    </span>
+                </div>
+            `).join('');
+
+            // 將 3 個圖案隨機洗牌放入右側木盒，增加配對樂趣
+            const shuffled = data.items
+                .map((item, idx) => ({ ...item, origIdx: idx }))
+                .sort(() => Math.random() - 0.5);
+
+            const tray = document.getElementById('draggable-tray');
+            tray.innerHTML = shuffled.map((item) => `
+                <div class="tray-slot w-24 h-24 sm:w-28 sm:h-28 md:w-32 md:h-32 flex items-center justify-center relative">
+                    <div data-item-idx="${item.origIdx}" data-word="${item.word}"
+                         class="draggable-piece sticker-item flex items-center justify-center">
+                        ${renderGraphicHTML(item, false)}
+                    </div>
+                </div>
+            `).join('');
+
+            bindDragEvents();
+            setTimeout(() => speakText(data.upper), 300);
+        }
+
+        // 綁定跨平台 Pointer (滑鼠 + 多點觸控) 拖曳事件
+        function bindDragEvents() {
+            const pieces = document.querySelectorAll('.draggable-piece');
+            pieces.forEach(piece => {
+                piece.addEventListener('pointerdown', onPointerDown);
+            });
+        }
+
+        function onPointerDown(e) {
+            if (activeDragEl) return;
+            const piece = e.currentTarget;
+            if (piece.dataset.matched === 'true') return;
+
+            // 點擊圖案時先朗讀該單字發音，幫助幼兒邊聽邊配對
+            speakText(piece.dataset.word);
+
+            const rect = piece.getBoundingClientRect();
+            activeDragEl = piece;
+            dragOffsetX = e.clientX - rect.left;
+            dragOffsetY = e.clientY - rect.top;
+
+            // 提升至全螢幕浮動層級
+            piece.style.position = 'fixed';
+            piece.style.left = `${rect.left}px`;
+            piece.style.top = `${rect.top}px`;
+            piece.style.width = `${rect.width}px`;
+            piece.style.height = `${rect.height}px`;
+            piece.style.zIndex = '1000';
+            piece.style.transform = 'scale(1.15)';
+
+            piece.setPointerCapture(e.pointerId);
+            piece.addEventListener('pointermove', onPointerMove);
+            piece.addEventListener('pointerup', onPointerUp);
+            piece.addEventListener('pointercancel', onPointerUp);
+        }
+
+        function onPointerMove(e) {
+            if (!activeDragEl) return;
+            const x = e.clientX - dragOffsetX;
+            const y = e.clientY - dragOffsetY;
+            activeDragEl.style.left = `${x}px`;
+            activeDragEl.style.top = `${y}px`;
+
+            // 偵測下方影子槽位並給予高亮提示
+            const slots = document.querySelectorAll('.shadow-slot');
+            slots.forEach(slot => {
+                const sRect = slot.getBoundingClientRect();
+                const isOver = (
+                    e.clientX >= sRect.left && e.clientX <= sRect.right &&
+                    e.clientY >= sRect.top && e.clientY <= sRect.bottom
+                );
+                slot.classList.toggle('highlight', isOver && slot.dataset.filled !== 'true');
+            });
+        }
+
+        function onPointerUp(e) {
+            if (!activeDragEl) return;
+            const piece = activeDragEl;
+            piece.removeEventListener('pointermove', onPointerMove);
+            piece.removeEventListener('pointerup', onPointerUp);
+            piece.removeEventListener('pointercancel', onPointerUp);
+            activeDragEl = null;
+
+            const slots = document.querySelectorAll('.shadow-slot');
+            let matchedSlot = null;
+            let droppedOnWrongSlot = false;
+
+            slots.forEach(slot => {
+                slot.classList.remove('highlight');
+                const sRect = slot.getBoundingClientRect();
+                const isOver = (
+                    e.clientX >= sRect.left - 15 && e.clientX <= sRect.right + 15 &&
+                    e.clientY >= sRect.top - 15 && e.clientY <= sRect.bottom + 15
+                );
+                if (isOver && slot.dataset.filled !== 'true') {
+                    if (slot.dataset.targetIdx === piece.dataset.itemIdx) {
+                        matchedSlot = slot;
+                    } else {
+                        droppedOnWrongSlot = true;
+                    }
+                }
+            });
+
+            if (matchedSlot) {
+                // 配對成功！
+                playSuccessSound();
+                speakText(piece.dataset.word);
+
+                matchedSlot.dataset.filled = 'true';
+                matchedSlot.style.borderStyle = 'solid';
+                matchedSlot.style.borderColor = '#22c55e';
+                matchedSlot.style.background = 'rgba(255, 255, 255, 0.92)';
+
+                // 將槽位內的剪影替換為彩色圖案並顯示單字標籤
+                const itemData = ALPHABET_DATA[currentIndex].items[parseInt(piece.dataset.itemIdx)];
+                const visualContainer = matchedSlot.querySelector('.slot-visual');
+                visualContainer.innerHTML = renderGraphicHTML(itemData, false);
+                visualContainer.classList.add('animate-pop');
+
+                const label = matchedSlot.querySelector('.slot-label');
+                label.classList.remove('hidden');
+
+                // 移除右側托盤中的圖案
+                piece.remove();
+
+                matchedCount++;
+                if (matchedCount === 3) {
+                    completedLetters.add(currentIndex);
+                    setTimeout(showWinModal, 750);
+                }
+            } else {
+                // 未對準或放錯位置：彈回右側木盒原位
+                if (droppedOnWrongSlot) {
+                    playErrorSound();
+                }
+                piece.style.position = '';
+                piece.style.left = '';
+                piece.style.top = '';
+                piece.style.width = '';
+                piece.style.height = '';
+                piece.style.zIndex = '';
+                piece.style.transform = '';
+                if (droppedOnWrongSlot) {
+                    piece.classList.add('animate-shake');
+                    setTimeout(() => piece.classList.remove('animate-shake'), 400);
+                }
+            }
+        }
+
+        // 顯示過關慶祝視窗
+        function showWinModal() {
+            playFanfare();
+            const data = ALPHABET_DATA[currentIndex];
+            speakText(`Great job! ${data.upper}!`);
+
+            document.getElementById('win-subtitle').textContent = `你成功完成了字母 ${data.letter} 的配對！`;
+            document.getElementById('win-words-summary').innerHTML = data.items.map(item => `
+                <div class="bg-white rounded-xl p-2 flex flex-col items-center shadow-2xs">
+                    <div class="scale-50 -my-6">${renderGraphicHTML(item, false)}</div>
+                    <span class="font-black text-slate-800 text-sm mt-1">${item.word}</span>
+                    <span class="text-xs text-slate-500 font-bold">${item.zh}</span>
+                </div>
+            `).join('');
+
+            document.getElementById('win-modal').classList.remove('hidden');
+        }
+
+        function replayCurrentLevel() {
+            document.getElementById('win-modal').classList.add('hidden');
+            loadLevel(currentIndex);
+        }
+
+        function nextLevel() {
+            document.getElementById('win-modal').classList.add('hidden');
+            const nextIdx = (currentIndex + 1) % ALPHABET_DATA.length;
+            loadLevel(nextIdx);
+        }
+
+        // 開啟 / 關閉 A-Z 選字視窗
+        function openLetterMenu() {
+            const grid = document.getElementById('letter-grid');
+            grid.innerHTML = ALPHABET_DATA.map((item, idx) => {
+                const isDone = completedLetters.has(idx);
+                const isCurrent = idx === currentIndex;
+                return `
+                    <button onclick="selectLetterFromMenu(${idx})"
+                        class="relative py-3 rounded-2xl font-black text-xl sm:text-2xl border-4 transition active:scale-95 ${
+                            isCurrent
+                            ? 'bg-amber-400 border-amber-700 text-red-600 shadow-md'
+                            : isDone
+                              ? 'bg-green-100 border-green-500 text-green-800'
+                              : 'bg-white border-amber-200 text-slate-700 hover:border-amber-400'
+                        }">
+                        ${item.letter}
+                        ${isDone ? '<span class="absolute -top-2 -right-2 text-sm">⭐</span>' : ''}
+                    </button>
+                `;
+            }).join('');
+            document.getElementById('letter-menu-modal').classList.remove('hidden');
+        }
+
+        function closeLetterMenu() {
+            document.getElementById('letter-menu-modal').classList.add('hidden');
+        }
+
+        function selectLetterFromMenu(idx) {
+            closeLetterMenu();
+            loadLevel(idx);
+        }
+
+        // 啟動遊戲
+        window.onload = function() {
+            loadLevel(currentIndex);
+        };
+    </script>
+</body>
+</html>
+```

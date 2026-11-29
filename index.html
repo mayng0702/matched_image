@@ -1,4 +1,4 @@
-```html
+
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
@@ -14,23 +14,32 @@
             box-sizing: border-box;
             user-select: none;
             -webkit-user-select: none;
-            touch-action: none;
         }
         body {
             font-family: 'Fredoka', 'Noto Sans TC', sans-serif;
             margin: 0;
             padding: 0;
             overflow: hidden;
+            touch-action: none;
             background: linear-gradient(180deg, #38bdf8 0%, #bae6fd 52%, #86efac 52%, #4ade80 85%, #f59e0b 85%, #d97706 100%);
         }
+        /* 確保所有按鈕與 A-Z 選單在手機/平板上可正常點擊與滑動 */
+        button, #letter-menu-modal, #win-modal {
+            touch-action: manipulation;
+        }
+        #letter-grid {
+            touch-action: pan-y;
+            -webkit-overflow-scrolling: touch;
+        }
 
-        /* 森林遠山與白雲裝飾 */
+        /* 森林白雲飄動動畫 */
         .cloud {
             background: #ffffff;
             border-radius: 999px;
             position: absolute;
             box-shadow: 0 8px 0 rgba(255,255,255,0.4);
-            animation: floatCloud 25s linear infinite;
+            animation: floatCloud 28s linear infinite;
+            pointer-events: none;
         }
         .cloud::before, .cloud::after {
             content: '';
@@ -42,7 +51,7 @@
         .cloud::after { width: 45%; height: 110%; top: -35%; right: 15%; }
 
         @keyframes floatCloud {
-            0% { transform: translateX(-150px); }
+            0% { transform: translateX(-160px); }
             100% { transform: translateX(110vw); }
         }
 
@@ -53,7 +62,6 @@
             box-shadow: 0 8px 0 #78350f, inset 0 4px 0 rgba(255,255,255,0.45);
             position: relative;
         }
-        /* 木紋線條 */
         .wood-grain {
             background-image: repeating-linear-gradient(
                 0deg,
@@ -73,28 +81,29 @@
 
         /* 影子槽位虛線框 */
         .shadow-slot {
-            background: rgba(254, 243, 199, 0.65);
+            background: rgba(254, 243, 199, 0.68);
             border: 4px dashed #ffffff;
             box-shadow: inset 0 4px 8px rgba(146, 64, 14, 0.15);
             transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.2s;
         }
         .shadow-slot.highlight {
             transform: scale(1.06);
-            background: rgba(254, 240, 138, 0.9);
+            background: rgba(254, 240, 138, 0.95);
             border-color: #ef4444;
         }
 
-        /* 剪影濾鏡：將彩色圖案變成純棕灰色剪影 */
+        /* 剪影濾鏡 */
         .silhouette {
             filter: brightness(0) saturate(100%) invert(48%) sepia(15%) saturate(650%) hue-rotate(355deg) brightness(92%) contrast(88%);
             opacity: 0.72;
             pointer-events: none;
         }
 
-        /* 彩色圖案貼紙白邊效果 */
+        /* 彩色貼紙白邊效果 */
         .sticker-item {
             filter: drop-shadow(0 0 3px #ffffff) drop-shadow(0 0 3px #ffffff) drop-shadow(0 6px 6px rgba(0,0,0,0.28));
             cursor: grab;
+            touch-action: none;
             transition: transform 0.15s ease;
         }
         .sticker-item:active {
@@ -104,7 +113,7 @@
         /* 配對成功彈跳動畫 */
         @keyframes popSuccess {
             0% { transform: scale(0.6); }
-            60% { transform: scale(1.22); }
+            60% { transform: scale(1.2); }
             100% { transform: scale(1); }
         }
         .animate-pop {
@@ -149,40 +158,37 @@
     <div class="absolute bottom-[12%] -right-10 w-2/3 h-24 bg-green-600 rounded-t-[100%] pointer-events-none"></div>
 
     <!-- 頂部控制列與木頭字母看板 -->
-    <header class="relative z-20 w-full max-w-6xl mx-auto px-3 sm:px-6 pt-3 sm:pt-4 flex items-center justify-between">
-        <!-- 左上角藍色返回 / 選字按鈕 -->
+    <header class="relative z-30 w-full max-w-6xl mx-auto px-3 sm:px-6 pt-3 sm:pt-4 flex items-center justify-between gap-2">
+        <!-- 左上角藍色返回 / 選 A-Z 按鈕 -->
         <div class="flex items-center gap-2 sm:gap-3">
-            <button onclick="openLetterMenu()" title="選擇字母 A-Z" class="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-blue-500 hover:bg-blue-400 active:scale-90 border-4 border-white shadow-lg flex items-center justify-center text-white transition">
-                <svg class="w-7 h-7 sm:w-8 sm:h-8" fill="none" stroke="currentColor" stroke-width="3.5" viewBox="0 0 24 24">
+            <button type="button" id="btn-back-menu" onclick="openLetterMenu()" title="選擇字母 A-Z" class="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-blue-500 hover:bg-blue-400 active:scale-90 border-4 border-white shadow-lg flex items-center justify-center text-white transition cursor-pointer">
+                <svg class="w-7 h-7 sm:w-8 sm:h-8 pointer-events-none" fill="none" stroke="currentColor" stroke-width="3.5" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
                 </svg>
             </button>
 
-            <!-- 進度顯示膠囊 -->
-            <button onclick="openLetterMenu()" class="bg-white/90 hover:bg-white border-3 border-amber-500 px-3.5 py-1.5 rounded-full shadow-md flex items-center gap-1.5 text-amber-900 font-extrabold text-sm sm:text-base transition">
-                <span>⭐</span>
-                <span id="progress-badge">1 / 26</span>
-                <span class="text-xs bg-amber-200 px-2 py-0.5 rounded-full ml-1">A-Z</span>
+            <button type="button" id="btn-az-pill" onclick="openLetterMenu()" class="bg-white/95 hover:bg-white active:scale-95 border-3 border-amber-500 px-3 sm:px-4 py-2 rounded-full shadow-md flex items-center gap-1.5 text-amber-900 font-extrabold text-sm sm:text-base transition cursor-pointer">
+                <span class="pointer-events-none">⭐</span>
+                <span id="progress-badge" class="pointer-events-none">1 / 26</span>
+                <span class="text-xs bg-amber-300 text-amber-950 px-2 py-0.5 rounded-full ml-1 pointer-events-none">選 A-Z</span>
             </button>
         </div>
 
-        <!-- 中央木頭字母看板 (附帶綠葉裝飾) -->
+        <!-- 中央木頭字母看板 (點擊讀出字母) -->
         <div class="relative flex items-center justify-center">
-            <!-- 左側綠葉 -->
-            <svg class="w-10 h-14 sm:w-14 sm:h-20 -mr-3 z-0 text-green-600 drop-shadow" viewBox="0 0 60 80" fill="currentColor">
+            <svg class="w-9 h-12 sm:w-14 sm:h-20 -mr-3 z-0 text-green-600 drop-shadow pointer-events-none" viewBox="0 0 60 80" fill="currentColor">
                 <path d="M55 20 C25 5, 5 20, 15 35 C25 45, 45 35, 55 20 Z" fill="#16a34a"/>
                 <path d="M50 40 C15 35, 0 55, 18 65 C32 72, 48 55, 50 40 Z" fill="#22c55e"/>
                 <path d="M55 58 C30 62, 20 78, 38 78 C50 78, 55 68, 55 58 Z" fill="#15803d"/>
             </svg>
 
-            <button onclick="speakCurrentLetter()" class="wood-sign wood-grain z-10 px-8 sm:px-14 py-1.5 sm:py-2.5 rounded-3xl flex items-center justify-center active:scale-95 transition cursor-pointer">
-                <span id="display-letter" class="letter-3d text-5xl sm:text-7xl font-black tracking-wide leading-none">
+            <button type="button" onclick="speakCurrentLetter()" class="wood-sign wood-grain z-10 px-7 sm:px-14 py-1.5 sm:py-2.5 rounded-3xl flex items-center justify-center active:scale-95 transition cursor-pointer">
+                <span id="display-letter" class="letter-3d text-5xl sm:text-7xl font-black tracking-wide leading-none pointer-events-none">
                     Ee
                 </span>
             </button>
 
-            <!-- 右側綠葉 -->
-            <svg class="w-10 h-14 sm:w-14 sm:h-20 -ml-3 z-0 text-green-600 drop-shadow scale-x-[-1]" viewBox="0 0 60 80" fill="currentColor">
+            <svg class="w-9 h-12 sm:w-14 sm:h-20 -ml-3 z-0 text-green-600 drop-shadow scale-x-[-1] pointer-events-none" viewBox="0 0 60 80" fill="currentColor">
                 <path d="M55 20 C25 5, 5 20, 15 35 C25 45, 45 35, 55 20 Z" fill="#16a34a"/>
                 <path d="M50 40 C15 35, 0 55, 18 65 C32 72, 48 55, 50 40 Z" fill="#22c55e"/>
                 <path d="M55 58 C30 62, 20 78, 38 78 C50 78, 55 68, 55 58 Z" fill="#15803d"/>
@@ -190,18 +196,17 @@
         </div>
 
         <!-- 右上角語音重播喇叭氣泡 -->
-        <button onclick="speakCurrentLetter()" class="speech-bubble rounded-full px-4 sm:px-6 py-2 sm:py-3 flex items-center gap-2 hover:scale-105 active:scale-95 transition">
-            <svg class="w-7 h-7 sm:w-9 sm:h-9 text-blue-500" viewBox="0 0 24 24" fill="currentColor">
+        <button type="button" id="speaker-btn" onclick="speakCurrentSequence()" class="speech-bubble rounded-full px-3.5 sm:px-6 py-2 sm:py-3 flex items-center gap-1.5 sm:gap-2 hover:scale-105 active:scale-95 transition cursor-pointer">
+            <svg class="w-7 h-7 sm:w-9 sm:h-9 text-blue-500 pointer-events-none" viewBox="0 0 24 24" fill="currentColor">
                 <path d="M13.5 4.06c0-1.336-1.616-2.005-2.56-1.06l-4.5 4.5H4.508c-1.141 0-2.318.664-2.66 1.905A9.76 9.76 0 001.5 12c0 .898.121 1.768.35 2.595.341 1.24 1.518 1.905 2.659 1.905h1.93l4.5 4.5c.945.945 2.561.276 2.561-1.06V4.06zM18.584 5.106a.75.75 0 011.06 0c3.808 3.807 3.808 9.98 0 13.788a.75.75 0 11-1.06-1.06 8.25 8.25 0 000-11.668.75.75 0 010-1.06z" />
                 <path d="M15.932 7.757a.75.75 0 011.061 0 6 6 0 010 8.486.75.75 0 01-1.06-1.061 4.5 4.5 0 000-6.364.75.75 0 010-1.06z" />
             </svg>
-            <span id="word-hint-text" class="hidden sm:inline text-blue-700 font-extrabold text-sm">聽發音</span>
+            <span class="text-blue-700 font-extrabold text-xs sm:text-sm pointer-events-none">讀單字</span>
         </button>
     </header>
 
     <!-- 遊戲主舞台：左側 3 個影子配對木板 + 右側 3 個可拖曳圖案木盒 -->
-    <main class="relative z-10 flex-1 w-full max-w-6xl mx-auto px-3 sm:px-6 pb-4 sm:pb-6 flex flex-col md:flex-row items-center justify-center gap-4 sm:gap-8">
-
+    <main class="relative z-10 flex-1 w-full max-w-6xl mx-auto px-3 sm:px-6 pb-2 flex flex-col md:flex-row items-center justify-center gap-4 sm:gap-8">
         <!-- 目標影子配對木板 (3 個位置) -->
         <div class="wood-sign wood-grain w-full md:flex-1 max-w-3xl rounded-[2rem] p-3.5 sm:p-6">
             <div id="shadow-board" class="grid grid-cols-3 gap-3 sm:gap-5">
@@ -215,11 +220,18 @@
                 <!-- 由 JS 動態生成 3 個可拖曳彩色圖案 -->
             </div>
         </div>
-
     </main>
 
+    <!-- 底部語音字幕提示條 -->
+    <div class="relative z-20 pb-3 px-4 flex justify-center">
+        <button type="button" onclick="speakCurrentSequence()" id="subtitle-banner" class="bg-white/95 hover:bg-white border-3 border-blue-400 px-5 py-1.5 rounded-full shadow-md flex items-center gap-2 text-blue-900 font-black text-base sm:text-lg transition active:scale-95 cursor-pointer">
+            <span>🔊</span>
+            <span id="spoken-caption">點一點喇叭或圖案，聽聽英文怎麼讀！</span>
+        </button>
+    </div>
+
     <!-- 過關慶祝與下一關彈窗 -->
-    <div id="win-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div id="win-modal" class="hidden fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-xs flex items-center justify-center p-4">
         <div class="bg-white border-8 border-amber-400 rounded-[2.5rem] p-6 sm:p-8 max-w-md w-full text-center shadow-2xl animate-pop space-y-5">
             <div class="text-6xl sm:text-7xl">🎉🌟🎉</div>
             <div>
@@ -230,10 +242,10 @@
                 <!-- 顯示該字母的 3 個單字 -->
             </div>
             <div class="flex gap-3 pt-2">
-                <button onclick="replayCurrentLevel()" class="flex-1 bg-slate-200 hover:bg-slate-300 text-slate-800 font-extrabold py-4 rounded-2xl text-lg transition">
+                <button type="button" onclick="replayCurrentLevel()" class="flex-1 bg-slate-200 hover:bg-slate-300 text-slate-800 font-extrabold py-4 rounded-2xl text-lg transition cursor-pointer">
                     再玩一次
                 </button>
-                <button onclick="nextLevel()" class="flex-2 bg-green-500 hover:bg-green-400 text-white font-black py-4 px-6 rounded-2xl text-xl shadow-lg shadow-green-500/30 transition flex items-center justify-center gap-2">
+                <button type="button" onclick="nextLevel()" class="flex-2 bg-green-500 hover:bg-green-400 text-white font-black py-4 px-6 rounded-2xl text-xl shadow-lg shadow-green-500/30 transition flex items-center justify-center gap-2 cursor-pointer">
                     <span>下一個字母</span>
                     <span>➡️</span>
                 </button>
@@ -242,11 +254,11 @@
     </div>
 
     <!-- A-Z 26 個字母快速選擇選單 -->
-    <div id="letter-menu-modal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-4">
+    <div id="letter-menu-modal" onclick="if(event.target === this) closeLetterMenu()" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-4">
         <div class="bg-amber-50 border-8 border-amber-500 rounded-[2rem] p-5 sm:p-7 max-w-2xl w-full max-h-[85vh] flex flex-col shadow-2xl">
             <div class="flex items-center justify-between pb-3 border-b-2 border-amber-200">
-                <h2 class="text-2xl font-black text-amber-900">選擇要學習的英文字母 (A - Z)</h2>
-                <button onclick="closeLetterMenu()" class="w-10 h-10 rounded-full bg-red-500 text-white font-black text-xl flex items-center justify-center shadow">
+                <h2 class="text-xl sm:text-2xl font-black text-amber-900">選擇要學習的英文字母 (A - Z)</h2>
+                <button type="button" onclick="closeLetterMenu()" class="w-11 h-11 rounded-full bg-red-500 hover:bg-red-400 active:scale-90 text-white font-black text-xl flex items-center justify-center shadow cursor-pointer">
                     ✕
                 </button>
             </div>
@@ -257,7 +269,7 @@
     </div>
 
     <script>
-        // --- 完整 A-Z 26 個字母資料庫 (每個字母均包含 3 個幼兒常見單字與高辨識度繪圖) ---
+        // --- 完整 A-Z 26 個字母資料庫 ---
         const ALPHABET_DATA = [
             { letter: 'Aa', upper: 'A', items: [
                 { word: 'Apple', zh: '蘋果', emoji: '🍎' },
@@ -391,7 +403,7 @@
             ]}
         ];
 
-        // 預設從 'Ee' 開始 (索引 4)，與參考圖片完全一致，亦可切換 A-Z 任意字母
+        // 預設從 'Ee' 開始 (索引 4)
         let currentIndex = 4;
         let matchedCount = 0;
         let completedLetters = new Set();
@@ -399,117 +411,198 @@
         let dragOffsetX = 0;
         let dragOffsetY = 0;
 
-        // Web Audio API 音效合成器 (無需外部音檔)
-        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        // --- 音效與雙重語音引擎 (徹底解決無聲問題) ---
+        let audioCtx = null;
+        let selectedEnglishVoice = null;
+        let speechTimer = null;
+        let fallbackAudio = new Audio();
 
+        function ensureAudioUnlocked() {
+            if (!audioCtx) {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                if (AudioContextClass) audioCtx = new AudioContextClass();
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume().catch(() => {});
+            }
+            if ('speechSynthesis' in window && window.speechSynthesis.paused) {
+                window.speechSynthesis.resume();
+            }
+        }
+
+        function loadEnglishVoice() {
+            if (!('speechSynthesis' in window)) return;
+            const voices = window.speechSynthesis.getVoices();
+            if (!voices.length) return;
+            selectedEnglishVoice =
+                voices.find(v => v.lang.includes('en-US') && (v.name.includes('Samantha') || v.name.includes('Google US English') || v.name.includes('Jenny') || v.name.includes('Aria'))) ||
+                voices.find(v => v.lang.startsWith('en-US')) ||
+                voices.find(v => v.lang.startsWith('en'));
+        }
+
+        if ('speechSynthesis' in window) {
+            loadEnglishVoice();
+            window.speechSynthesis.onvoiceschanged = loadEnglishVoice;
+        }
+
+        // 任何點擊/觸控時自動解鎖聲音引擎
+        document.addEventListener('pointerdown', ensureAudioUnlocked);
+
+        // 播放音效 (配對成功/錯誤/過關音樂)
         function playTone(freq, type = 'sine', duration = 0.2, delay = 0) {
-            if (audioCtx.state === 'suspended') audioCtx.resume();
-            const osc = audioCtx.createOscillator();
-            const gain = audioCtx.createGain();
-            osc.type = type;
-            osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
-            gain.gain.setValueAtTime(0.2, audioCtx.currentTime + delay);
-            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + duration);
-            osc.connect(gain);
-            gain.connect(audioCtx.destination);
-            osc.start(audioCtx.currentTime + delay);
-            osc.stop(audioCtx.currentTime + delay + duration);
+            ensureAudioUnlocked();
+            if (!audioCtx) return;
+            try {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
+                gain.gain.setValueAtTime(0.22, audioCtx.currentTime + delay);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + duration);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(audioCtx.currentTime + delay);
+                osc.stop(audioCtx.currentTime + delay + duration);
+            } catch (e) {}
         }
 
         function playSuccessSound() {
-            playTone(523.25, 'triangle', 0.18, 0);     // C5
-            playTone(659.25, 'triangle', 0.18, 0.1);   // E5
-            playTone(783.99, 'triangle', 0.3, 0.2);    // G5
+            playTone(523.25, 'triangle', 0.16, 0);
+            playTone(659.25, 'triangle', 0.16, 0.09);
+            playTone(783.99, 'triangle', 0.28, 0.18);
         }
 
         function playErrorSound() {
-            playTone(220, 'sawtooth', 0.18, 0);
-            playTone(180, 'sawtooth', 0.22, 0.12);
+            playTone(210, 'sawtooth', 0.16, 0);
+            playTone(175, 'sawtooth', 0.2, 0.12);
         }
 
         function playFanfare() {
-            playTone(523.25, 'triangle', 0.15, 0);
-            playTone(659.25, 'triangle', 0.15, 0.12);
-            playTone(783.99, 'triangle', 0.15, 0.24);
-            playTone(1046.5, 'triangle', 0.45, 0.36);
+            const notes = [523.25, 659.25, 783.99, 1046.5];
+            notes.forEach((n, idx) => playTone(n, 'triangle', 0.25, idx * 0.11));
         }
 
-        // 英語語音朗讀 (Web Speech API)
-        function speakText(text) {
-            if ('speechSynthesis' in window) {
-                window.speechSynthesis.cancel();
-                const utter = new SpeechSynthesisUtterance(text);
-                utter.lang = 'en-US';
-                utter.rate = 0.85; // 適合幼兒的清晰慢速
-                utter.pitch = 1.15;
-                window.speechSynthesis.speak(utter);
+        // 雲端英語發音備援 (當瀏覽器內建語音無聲時自動啟用)
+        function playFallbackTTS(text) {
+            try {
+                fallbackAudio.pause();
+                const url = `https://translate.google.com/translate_tts?ie=UTF-8&q=${encodeURIComponent(text)}&tl=en&client=tw-ob`;
+                fallbackAudio.src = url;
+                fallbackAudio.play().catch(() => {});
+            } catch (e) {}
+        }
+
+        // 核心英語單字發音函式
+        function speakText(text, displayLabel = null) {
+            ensureAudioUnlocked();
+            const captionEl = document.getElementById('spoken-caption');
+            if (captionEl) {
+                captionEl.textContent = displayLabel || text;
             }
+
+            let started = false;
+            if ('speechSynthesis' in window) {
+                try {
+                    window.speechSynthesis.cancel();
+                    const utter = new SpeechSynthesisUtterance(text);
+                    if (!selectedEnglishVoice) loadEnglishVoice();
+                    if (selectedEnglishVoice) utter.voice = selectedEnglishVoice;
+                    utter.lang = 'en-US';
+                    utter.rate = 0.85;
+                    utter.pitch = 1.1;
+                    utter.volume = 1.0;
+
+                    utter.onstart = () => { started = true; };
+                    utter.onerror = () => { playFallbackTTS(text); };
+
+                    window.speechSynthesis.speak(utter);
+
+                    // 若 350ms 內系統語音未成功啟動 (常見於手機內嵌 WebView)，自動切換雲端語音
+                    setTimeout(() => {
+                        if (!started && !window.speechSynthesis.speaking) {
+                            playFallbackTTS(text);
+                        }
+                    }, 350);
+                    return;
+                } catch (e) {}
+            }
+            playFallbackTTS(text);
         }
 
         function speakCurrentLetter() {
             const current = ALPHABET_DATA[currentIndex];
-            const words = current.items.map(i => i.word).join(', ');
-            speakText(`${current.upper}. ${words}`);
+            speakText(current.upper, `字母 ${current.letter}`);
         }
 
-        // 生成精緻可愛 SVG 或超大 Emoji 圖示 (特別針對 Ee 繪製與圖片同款的彩蛋、小象、挖土機)
+        function speakCurrentSequence() {
+            if (speechTimer) clearTimeout(speechTimer);
+            const current = ALPHABET_DATA[currentIndex];
+            const steps = [
+                { say: current.upper, show: `字母 ${current.letter}` },
+                ...current.items.map(i => ({ say: i.word, show: `${i.word} (${i.zh})` }))
+            ];
+
+            let idx = 0;
+            function playNextStep() {
+                if (idx >= steps.length) return;
+                speakText(steps[idx].say, steps[idx].show);
+                idx++;
+                speechTimer = setTimeout(playNextStep, 1200);
+            }
+            playNextStep();
+        }
+
+        // 生成可愛 SVG 或超大 Emoji 圖示
         function renderGraphicHTML(item, isSilhouette = false) {
-            const silClass = isSilhouette ? 'silhouette' : '';
+            const cls = isSilhouette ? 'silhouette' : '';
             if (item.customSvg === 'egg') {
                 return `
-                <svg viewBox="0 0 120 140" class="w-24 h-28 sm:w-32 sm:h-36 md:w-36 md:h-40 ${silClass}">
-                    <path d="M60 10 C32 10, 16 55, 16 88 C16 116, 36 132, 60 132 C84 132, 104 116, 104 88 C104 55, 88 10, 60 10 Z" fill="#fef3c7" stroke="#d97706" stroke-width="4"/>
-                    <circle cx="60" cy="36" r="9" fill="#facc15"/>
-                    <circle cx="40" cy="68" r="10" fill="#f43f5e"/>
-                    <circle cx="80" cy="65" r="9" fill="#38bdf8"/>
-                    <circle cx="46" cy="104" r="9" fill="#a855f7"/>
-                    <circle cx="76" cy="100" r="11" fill="#0ea5e9"/>
-                </svg>`;
+                    <svg class="w-20 h-24 sm:w-28 sm:h-32 ${cls}" viewBox="0 0 120 150">
+                        <path d="M60 10 C95 10, 112 65, 112 98 C112 128, 90 142, 60 142 C30 142, 8 128, 8 98 C8 65, 25 10, 60 10 Z" fill="#fef3c7" stroke="#d97706" stroke-width="5"/>
+                        <circle cx="42" cy="52" r="10" fill="#f43f5e"/>
+                        <circle cx="78" cy="46" r="8" fill="#fbbf24"/>
+                        <circle cx="60" cy="82" r="12" fill="#38bdf8"/>
+                        <circle cx="34" cy="105" r="10" fill="#a855f7"/>
+                        <circle cx="84" cy="105" r="11" fill="#22c55e"/>
+                    </svg>
+                `;
             }
             if (item.customSvg === 'elephant') {
                 return `
-                <svg viewBox="0 0 140 140" class="w-24 h-28 sm:w-32 sm:h-36 md:w-36 md:h-40 ${silClass}">
-                    <!-- 左耳與右耳 -->
-                    <ellipse cx="32" cy="56" rx="22" ry="26" fill="#94a3b8" stroke="#334155" stroke-width="3.5"/>
-                    <ellipse cx="33" cy="56" rx="13" ry="17" fill="#f472b6"/>
-                    <ellipse cx="108" cy="56" rx="22" ry="26" fill="#94a3b8" stroke="#334155" stroke-width="3.5"/>
-                    <ellipse cx="107" cy="56" rx="13" ry="17" fill="#f472b6"/>
-                    <!-- 身體 -->
-                    <rect x="44" y="75" width="52" height="46" rx="22" fill="#94a3b8" stroke="#334155" stroke-width="3.5"/>
-                    <!-- 腳掌 -->
-                    <ellipse cx="52" cy="118" rx="12" ry="9" fill="#cbd5e1" stroke="#334155" stroke-width="3"/>
-                    <ellipse cx="88" cy="118" rx="12" ry="9" fill="#cbd5e1" stroke="#334155" stroke-width="3"/>
-                    <!-- 頭部 -->
-                    <circle cx="70" cy="54" r="30" fill="#94a3b8" stroke="#334155" stroke-width="3.5"/>
-                    <!-- 眼睛 -->
-                    <circle cx="58" cy="48" r="4.5" fill="#1e293b"/>
-                    <circle cx="59.5" cy="46.5" r="1.5" fill="#ffffff"/>
-                    <circle cx="82" cy="48" r="4.5" fill="#1e293b"/>
-                    <circle cx="83.5" cy="46.5" r="1.5" fill="#ffffff"/>
-                    <!-- 象鼻 -->
-                    <path d="M64 56 Q48 70 36 62 Q30 58 34 52 Q40 48 46 54 Q52 58 60 50" fill="#94a3b8" stroke="#334155" stroke-width="3.5" stroke-linecap="round"/>
-                </svg>`;
+                    <svg class="w-24 h-24 sm:w-32 sm:h-32 ${cls}" viewBox="0 0 150 150">
+                        <ellipse cx="32" cy="62" rx="22" ry="28" fill="#94a3b8" stroke="#334155" stroke-width="4"/>
+                        <ellipse cx="34" cy="62" rx="13" ry="18" fill="#f472b6"/>
+                        <ellipse cx="118" cy="62" rx="22" ry="28" fill="#94a3b8" stroke="#334155" stroke-width="4"/>
+                        <ellipse cx="116" cy="62" rx="13" ry="18" fill="#f472b6"/>
+                        <rect x="44" y="82" width="62" height="52" rx="26" fill="#94a3b8" stroke="#334155" stroke-width="4"/>
+                        <rect x="48" y="114" width="20" height="24" rx="10" fill="#94a3b8" stroke="#334155" stroke-width="4"/>
+                        <rect x="82" y="114" width="20" height="24" rx="10" fill="#94a3b8" stroke="#334155" stroke-width="4"/>
+                        <circle cx="75" cy="58" r="34" fill="#cbd5e1" stroke="#334155" stroke-width="4"/>
+                        <circle cx="62" cy="52" r="5" fill="#0f172a"/>
+                        <circle cx="88" cy="52" r="5" fill="#0f172a"/>
+                        <circle cx="64" cy="50" r="1.8" fill="#ffffff"/>
+                        <circle cx="90" cy="50" r="1.8" fill="#ffffff"/>
+                        <path d="M75 62 C75 82, 55 92, 48 80 C44 73, 54 68, 58 75" fill="none" stroke="#334155" stroke-width="11" stroke-linecap="round"/>
+                        <path d="M75 62 C75 82, 55 92, 48 80 C44 73, 54 68, 58 75" fill="none" stroke="#cbd5e1" stroke-width="5" stroke-linecap="round"/>
+                    </svg>
+                `;
             }
             if (item.customSvg === 'excavator') {
                 return `
-                <svg viewBox="0 0 140 140" class="w-24 h-28 sm:w-32 sm:h-36 md:w-36 md:h-40 ${silClass}">
-                    <!-- 機械臂 -->
-                    <path d="M85 70 L55 32 L32 68" fill="none" stroke="#f59e0b" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
-                    <path d="M85 70 L55 32 L32 68" fill="none" stroke="#92400e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-                    <!-- 挖斗 -->
-                    <path d="M36 68 L16 74 Q14 92 34 92 L42 78 Z" fill="#f59e0b" stroke="#78350f" stroke-width="3.5"/>
-                    <!-- 駕駛艙 -->
-                    <rect x="74" y="46" width="42" height="44" rx="8" fill="#fbbf24" stroke="#78350f" stroke-width="3.5"/>
-                    <rect x="82" y="53" width="24" height="20" rx="4" fill="#38bdf8" stroke="#0369a1" stroke-width="2.5"/>
-                    <!-- 履帶底盤 -->
-                    <rect x="48" y="90" width="76" height="24" rx="12" fill="#334155" stroke="#0f172a" stroke-width="3.5"/>
-                    <circle cx="62" cy="102" r="6" fill="#94a3b8"/>
-                    <circle cx="86" cy="102" r="6" fill="#94a3b8"/>
-                    <circle cx="110" cy="102" r="6" fill="#94a3b8"/>
-                </svg>`;
+                    <svg class="w-24 h-24 sm:w-32 sm:h-32 ${cls}" viewBox="0 0 150 140">
+                        <rect x="48" y="102" width="84" height="24" rx="12" fill="#334155" stroke="#0f172a" stroke-width="4"/>
+                        <circle cx="62" cy="114" r="6" fill="#94a3b8"/>
+                        <circle cx="90" cy="114" r="6" fill="#94a3b8"/>
+                        <circle cx="118" cy="114" r="6" fill="#94a3b8"/>
+                        <rect x="64" y="54" width="60" height="48" rx="10" fill="#facc15" stroke="#854d0e" stroke-width="4"/>
+                        <rect x="72" y="62" width="30" height="24" rx="5" fill="#bae6fd" stroke="#0284c7" stroke-width="3"/>
+                        <path d="M68 78 L36 36 L18 76" fill="none" stroke="#eab308" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M68 78 L36 36 L18 76" fill="none" stroke="#854d0e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M10 74 L30 74 L26 98 L8 92 Z" fill="#f59e0b" stroke="#78350f" stroke-width="4" stroke-linejoin="round"/>
+                    </svg>
+                `;
             }
-            // 其他字母使用超大高清晰童趣 Emoji
-            return `<div class="text-7xl sm:text-8xl md:text-[5.5rem] leading-none flex items-center justify-center ${silClass}">${item.emoji}</div>`;
+            return `<span class="text-6xl sm:text-8xl leading-none select-none ${cls}">${item.emoji}</span>`;
         }
 
         // 載入指定字母關卡
@@ -518,40 +611,54 @@
             matchedCount = 0;
             const data = ALPHABET_DATA[currentIndex];
 
-            // 更新頂部字母看板與進度
             document.getElementById('display-letter').textContent = data.letter;
-            document.getElementById('progress-badge').textContent = `${currentIndex + 1} / 26`;
+            document.getElementById('progress-badge').textContent = `${completedLetters.size} / 26`;
 
-            // 渲染左側 3 個影子配對槽位 (保持固定順序)
+            // 渲染左側 3 個影子配對槽位 (點擊槽位即可讀出單字)
             const shadowBoard = document.getElementById('shadow-board');
             shadowBoard.innerHTML = data.items.map((item, idx) => `
-                <div data-target-idx="${idx}" class="shadow-slot aspect-square rounded-3xl flex flex-col items-center justify-center p-2 relative">
+                <div data-target-idx="${idx}" onclick="onSlotClick(this, '${item.word}', '${item.zh}')" class="shadow-slot aspect-square rounded-3xl flex flex-col items-center justify-center p-2 relative cursor-pointer">
                     <div class="slot-visual flex items-center justify-center pointer-events-none">
                         ${renderGraphicHTML(item, true)}
                     </div>
-                    <span class="slot-label hidden mt-1 text-xs sm:text-base font-black text-amber-950 bg-white/90 px-2.5 py-0.5 rounded-full shadow-xs">
-                        ${item.word}
+                    <span class="slot-label hidden mt-1 text-xs sm:text-base font-black text-amber-950 bg-white/95 border border-amber-300 px-2.5 py-0.5 rounded-full shadow-xs pointer-events-none">
+                        🔊 ${item.word}
                     </span>
                 </div>
             `).join('');
 
-            // 將 3 個圖案隨機洗牌放入右側木盒，增加配對樂趣
-            const shuffled = data.items
-                .map((item, idx) => ({ ...item, origIdx: idx }))
-                .sort(() => Math.random() - 0.5);
+            // 將 3 個圖案隨機洗牌放入右側木盒
+            const indices = [0, 1, 2];
+            for (let i = indices.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [indices[i], indices[j]] = [indices[j], indices[i]];
+            }
 
             const tray = document.getElementById('draggable-tray');
-            tray.innerHTML = shuffled.map((item) => `
-                <div class="tray-slot w-24 h-24 sm:w-28 sm:h-28 md:w-32 md:h-32 flex items-center justify-center relative">
-                    <div data-item-idx="${item.origIdx}" data-word="${item.word}"
-                         class="draggable-piece sticker-item flex items-center justify-center">
-                        ${renderGraphicHTML(item, false)}
+            tray.innerHTML = indices.map(itemIdx => {
+                const item = data.items[itemIdx];
+                return `
+                    <div class="tray-cell w-24 h-24 sm:w-28 sm:h-28 flex items-center justify-center relative">
+                        <div data-item-idx="${itemIdx}" class="draggable-piece sticker-item flex items-center justify-center">
+                            ${renderGraphicHTML(item, false)}
+                        </div>
                     </div>
-                </div>
-            `).join('');
+                `;
+            }).join('');
 
             bindDragEvents();
-            setTimeout(() => speakText(data.upper), 300);
+            setTimeout(() => speakText(data.upper, `字母 ${data.letter}`), 250);
+        }
+
+        // 點擊木板上的槽位時立即朗讀單字
+        function onSlotClick(slotEl, word, zh) {
+            speakText(word, `${word} (${zh})`);
+            if (slotEl.dataset.filled === 'true') {
+                const visual = slotEl.querySelector('.slot-visual');
+                visual.classList.remove('animate-pop');
+                void visual.offsetWidth;
+                visual.classList.add('animate-pop');
+            }
         }
 
         // 綁定跨平台 Pointer (滑鼠 + 多點觸控) 拖曳事件
@@ -567,24 +674,26 @@
             const piece = e.currentTarget;
             if (piece.dataset.matched === 'true') return;
 
-            // 點擊圖案時先朗讀該單字發音，幫助幼兒邊聽邊配對
-            speakText(piece.dataset.word);
+            ensureAudioUnlocked();
+
+            // 點擊或拖起圖案時立即朗讀該英文單字發音
+            const itemInfo = ALPHABET_DATA[currentIndex].items[parseInt(piece.dataset.itemIdx)];
+            speakText(itemInfo.word, `${itemInfo.word} (${itemInfo.zh})`);
 
             const rect = piece.getBoundingClientRect();
             activeDragEl = piece;
             dragOffsetX = e.clientX - rect.left;
             dragOffsetY = e.clientY - rect.top;
 
-            // 提升至全螢幕浮動層級
             piece.style.position = 'fixed';
             piece.style.left = `${rect.left}px`;
             piece.style.top = `${rect.top}px`;
             piece.style.width = `${rect.width}px`;
             piece.style.height = `${rect.height}px`;
-            piece.style.zIndex = '1000';
-            piece.style.transform = 'scale(1.15)';
-
+            piece.style.zIndex = '100';
+            piece.style.transform = 'scale(1.18)';
             piece.setPointerCapture(e.pointerId);
+
             piece.addEventListener('pointermove', onPointerMove);
             piece.addEventListener('pointerup', onPointerUp);
             piece.addEventListener('pointercancel', onPointerUp);
@@ -597,77 +706,80 @@
             activeDragEl.style.left = `${x}px`;
             activeDragEl.style.top = `${y}px`;
 
-            // 偵測下方影子槽位並給予高亮提示
             const slots = document.querySelectorAll('.shadow-slot');
             slots.forEach(slot => {
+                if (slot.dataset.filled === 'true') return;
                 const sRect = slot.getBoundingClientRect();
                 const isOver = (
                     e.clientX >= sRect.left && e.clientX <= sRect.right &&
                     e.clientY >= sRect.top && e.clientY <= sRect.bottom
                 );
-                slot.classList.toggle('highlight', isOver && slot.dataset.filled !== 'true');
+                slot.classList.toggle('highlight', isOver);
             });
         }
 
         function onPointerUp(e) {
             if (!activeDragEl) return;
             const piece = activeDragEl;
+            activeDragEl = null;
+
             piece.removeEventListener('pointermove', onPointerMove);
             piece.removeEventListener('pointerup', onPointerUp);
             piece.removeEventListener('pointercancel', onPointerUp);
-            activeDragEl = null;
 
+            const targetIdx = piece.dataset.itemIdx;
             const slots = document.querySelectorAll('.shadow-slot');
             let matchedSlot = null;
-            let droppedOnWrongSlot = false;
+            let wrongSlot = null;
 
             slots.forEach(slot => {
                 slot.classList.remove('highlight');
+                if (slot.dataset.filled === 'true') return;
                 const sRect = slot.getBoundingClientRect();
                 const isOver = (
                     e.clientX >= sRect.left - 15 && e.clientX <= sRect.right + 15 &&
                     e.clientY >= sRect.top - 15 && e.clientY <= sRect.bottom + 15
                 );
-                if (isOver && slot.dataset.filled !== 'true') {
-                    if (slot.dataset.targetIdx === piece.dataset.itemIdx) {
+                if (isOver) {
+                    if (slot.dataset.targetIdx === targetIdx) {
                         matchedSlot = slot;
                     } else {
-                        droppedOnWrongSlot = true;
+                        wrongSlot = slot;
                     }
                 }
             });
 
             if (matchedSlot) {
-                // 配對成功！
                 playSuccessSound();
-                speakText(piece.dataset.word);
+                const itemData = ALPHABET_DATA[currentIndex].items[parseInt(targetIdx)];
+                speakText(itemData.word, `${itemData.word} (${itemData.zh})`);
 
                 matchedSlot.dataset.filled = 'true';
                 matchedSlot.style.borderStyle = 'solid';
                 matchedSlot.style.borderColor = '#22c55e';
                 matchedSlot.style.background = 'rgba(255, 255, 255, 0.92)';
 
-                // 將槽位內的剪影替換為彩色圖案並顯示單字標籤
-                const itemData = ALPHABET_DATA[currentIndex].items[parseInt(piece.dataset.itemIdx)];
                 const visualContainer = matchedSlot.querySelector('.slot-visual');
                 visualContainer.innerHTML = renderGraphicHTML(itemData, false);
                 visualContainer.classList.add('animate-pop');
 
-                const label = matchedSlot.querySelector('.slot-label');
-                label.classList.remove('hidden');
+                const labelEl = matchedSlot.querySelector('.slot-label');
+                labelEl.classList.remove('hidden');
 
-                // 移除右側托盤中的圖案
-                piece.remove();
+                piece.dataset.matched = 'true';
+                piece.style.visibility = 'hidden';
 
                 matchedCount++;
                 if (matchedCount === 3) {
                     completedLetters.add(currentIndex);
+                    document.getElementById('progress-badge').textContent = `${completedLetters.size} / 26`;
                     setTimeout(showWinModal, 750);
                 }
             } else {
-                // 未對準或放錯位置：彈回右側木盒原位
-                if (droppedOnWrongSlot) {
+                if (wrongSlot) {
                     playErrorSound();
+                    wrongSlot.classList.add('animate-shake');
+                    setTimeout(() => wrongSlot.classList.remove('animate-shake'), 400);
                 }
                 piece.style.position = '';
                 piece.style.left = '';
@@ -676,10 +788,6 @@
                 piece.style.height = '';
                 piece.style.zIndex = '';
                 piece.style.transform = '';
-                if (droppedOnWrongSlot) {
-                    piece.classList.add('animate-shake');
-                    setTimeout(() => piece.classList.remove('animate-shake'), 400);
-                }
             }
         }
 
@@ -687,15 +795,15 @@
         function showWinModal() {
             playFanfare();
             const data = ALPHABET_DATA[currentIndex];
-            speakText(`Great job! ${data.upper}!`);
+            speakText(`Great job! ${data.upper}!`, `Great job! ${data.letter}!`);
 
             document.getElementById('win-subtitle').textContent = `你成功完成了字母 ${data.letter} 的配對！`;
             document.getElementById('win-words-summary').innerHTML = data.items.map(item => `
-                <div class="bg-white rounded-xl p-2 flex flex-col items-center shadow-2xs">
-                    <div class="scale-50 -my-6">${renderGraphicHTML(item, false)}</div>
-                    <span class="font-black text-slate-800 text-sm mt-1">${item.word}</span>
-                    <span class="text-xs text-slate-500 font-bold">${item.zh}</span>
-                </div>
+                <button type="button" onclick="speakText('${item.word}', '${item.word} (${item.zh})')" class="bg-white hover:bg-amber-100 active:scale-95 transition rounded-xl p-2 flex flex-col items-center shadow-2xs cursor-pointer">
+                    <div class="scale-50 -my-6 pointer-events-none">${renderGraphicHTML(item, false)}</div>
+                    <span class="font-black text-slate-800 text-sm mt-1 pointer-events-none">🔊 ${item.word}</span>
+                    <span class="text-xs text-slate-500 font-bold pointer-events-none">${item.zh}</span>
+                </button>
             `).join('');
 
             document.getElementById('win-modal').classList.remove('hidden');
@@ -714,21 +822,22 @@
 
         // 開啟 / 關閉 A-Z 選字視窗
         function openLetterMenu() {
+            ensureAudioUnlocked();
             const grid = document.getElementById('letter-grid');
             grid.innerHTML = ALPHABET_DATA.map((item, idx) => {
                 const isDone = completedLetters.has(idx);
                 const isCurrent = idx === currentIndex;
                 return `
-                    <button onclick="selectLetterFromMenu(${idx})"
-                        class="relative py-3 rounded-2xl font-black text-xl sm:text-2xl border-4 transition active:scale-95 ${
+                    <button type="button" onclick="selectLetterFromMenu(${idx})"
+                        class="relative py-3.5 rounded-2xl font-black text-xl sm:text-2xl border-4 transition active:scale-95 cursor-pointer ${
                             isCurrent
                             ? 'bg-amber-400 border-amber-700 text-red-600 shadow-md'
                             : isDone
                               ? 'bg-green-100 border-green-500 text-green-800'
                               : 'bg-white border-amber-200 text-slate-700 hover:border-amber-400'
                         }">
-                        ${item.letter}
-                        ${isDone ? '<span class="absolute -top-2 -right-2 text-sm">⭐</span>' : ''}
+                        <span class="pointer-events-none">${item.letter}</span>
+                        ${isDone ? '<span class="absolute -top-2 -right-2 text-sm pointer-events-none">⭐</span>' : ''}
                     </button>
                 `;
             }).join('');
@@ -751,4 +860,3 @@
     </script>
 </body>
 </html>
-```
